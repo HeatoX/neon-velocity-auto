@@ -369,8 +369,8 @@ def render_neon_cinema_video(clips: List[Path], audio_m4a: Path, duration_sec: f
 
     fc_final = (
         f"[2:a]showwaves=s={wave_w}x{wave_h}:mode=cline:rate=30:colors=0x00F0FF@0.90|0xFF2E93@0.90:scale=sqrt[sw];"
-        f"[0:v][1:v]overlay=0:0:shortest=1[vhud];"
-        f"[vhud][sw]overlay={wave_x}:{wave_y}:shortest=1[vfinal]"
+        f"[0:v][1:v]overlay=0:0:eof_action=repeat[vhud];"
+        f"[vhud][sw]overlay={wave_x}:{wave_y}:eof_action=pass,format=yuv420p[vfinal]"
     )
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(reel_mp4),
