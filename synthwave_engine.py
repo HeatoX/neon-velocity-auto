@@ -270,15 +270,38 @@ def produce_neon_single_master(out_m4a: Path, sess: Dict, seed: int) -> Tuple[Pa
             timeout=20,
         ).decode().strip() or 165.0
     )
-    final_dur = min(175.0, max(60.0, dur_raw))
-    fade_out_st = max(5.0, final_dur - 5.0)
     master_af = "equalizer=f=60:t=q:w=1.2:g=2.5,equalizer=f=10000:t=q:w=1.0:g=2.0,acompressor=threshold=-14dB:ratio=3:attack=5:release=60,loudnorm=I=-14:TP=-1.0:LRA=7"
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ai_wav), "-t", f"{final_dur:.2f}",
-         "-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fade_out_st:.2f}:d=5,{master_af}",
-         "-c:a", "aac", "-b:a", "256k", str(out_m4a)],
-        check=True, timeout=180,
-    )
+
+    # Extended Festival Mix target: 4:15 to 4:50 min (255-290s) — never a short 1:20 track!
+    if dur_raw < 240.0:
+        target_dur = 265.0  # 4:25 Extended Club Mix
+        cf = min(4.0, max(1.5, dur_raw * 0.08))
+        unit_wav = out_m4a.with_suffix(".ext.wav")
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ai_wav), "-i", str(ai_wav),
+             "-filter_complex", f"[0:a][1:a]acrossfade=d={cf:.1f}:c1=tri:c2=tri[a]",
+             "-map", "[a]", "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(unit_wav)],
+            check=True, timeout=120,
+        )
+        reps = max(1, int(math.ceil(target_dur / max(40.0, dur_raw * 1.85))) + 1)
+        fade_out_st = target_dur - 5.0
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", str(reps), "-i", str(unit_wav), "-t", f"{target_dur:.2f}",
+             "-af", f"afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_st:.2f}:d=5,{master_af}",
+             "-c:a", "aac", "-b:a", "256k", str(out_m4a)],
+            check=True, timeout=180,
+        )
+        unit_wav.unlink(missing_ok=True)
+        final_dur = target_dur
+    else:
+        final_dur = min(295.0, dur_raw)
+        fade_out_st = max(5.0, final_dur - 5.0)
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ai_wav), "-t", f"{final_dur:.2f}",
+             "-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fade_out_st:.2f}:d=5,{master_af}",
+             "-c:a", "aac", "-b:a", "256k", str(out_m4a)],
+            check=True, timeout=180,
+        )
     ai_wav.unlink(missing_ok=True)
     return out_m4a, final_dur
 
@@ -499,7 +522,7 @@ def render_neon_cinema_video(clips: List[Path], audio_m4a: Path, duration_sec: f
         f"[0:v][1:v]overlay=0:0:eof_action=repeat[vhud];"
         f"[vhud][sw]overlay={wave_x}:{wave_y}:eof_action=pass,format=yuv420p[vfinal]"
     )
-    if duration_sec <= 240.0:
+    if duration_sec <= 320.0:
         subprocess.run(
             ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(reel_mp4),
              "-i", str(hud_png), "-i", str(audio_m4a),
