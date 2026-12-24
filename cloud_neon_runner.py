@@ -31,6 +31,8 @@ from synthwave_engine import (
     fetch_cyberpunk_cinema_clips,
     generate_neon_thumbnail,
     produce_neon_audio_master,
+    produce_neon_dj_set_master,
+    produce_neon_single_master,
     render_neon_cinema_video,
 )
 
@@ -259,7 +261,7 @@ def _notify_telegram(title: str, url: str, mode: str, dur_min: float) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Neon Velocity — $0 Autonomous Mainstage EDM Studio")
-    parser.add_argument("--mode", choices=["long", "short"], default="short")
+    parser.add_argument("--mode", choices=["long", "single", "djset", "short"], default="short")
     parser.add_argument("--title", type=str, default="")
     parser.add_argument("--upload-youtube", action="store_true")
     parser.add_argument("--privacy", type=str, default=os.getenv("YOUTUBE_PRIVACY", "public"))
@@ -272,10 +274,14 @@ def main() -> None:
     if mode == "short":
         sess = _pick_published_session_for_promo(state, forced=args.title)
         if sess is None:
-            logger.info("No public long Mainstage sets yet on @NeonVelocityFM -> switching to --mode long to debut first!")
-            mode = "long"
+            logger.info("No public long Mainstage videos yet on @NeonVelocityFM -> switching to --mode single to debut first!")
+            mode = "single"
             sess = _pick_session(state, forced=args.title)
     else:
+        if mode == "long":
+            # Auto-alternate 1 Single (3 min) -> 1 Real 4-Track DJ Set (~11 min) -> 1 Single -> ...
+            mode = "djset" if state.get("last_long_type") == "single" else "single"
+            logger.info("🔄 Auto-alternating long format -> %s (previous=%s)", mode.upper(), state.get("last_long_type", "none"))
         sess = _pick_session(state, forced=args.title)
 
     out_dir = ROOT / "output" / f"{mode}_{int(t0)}"
@@ -293,31 +299,24 @@ def main() -> None:
         except Exception:
             pass
 
-    if mode == "long":
-        target_sec = 30 * 60  # 30-min Mainstage EDM / Tomorrowland Festival Set
-        audio_m4a, dur = produce_neon_audio_master(out_dir / "neon_master.m4a", target_sec, sess, seed, is_short=False)
-        clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=8, exclude_ids=state.get("used_clip_ids", [])[-100:])
+    if mode == "single":
+        audio_m4a, dur = produce_neon_single_master(out_dir / "neon_single.m4a", sess, seed)
+        clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=10, exclude_ids=state.get("used_clip_ids", [])[-100:])
         state["used_clip_ids"] = (state.get("used_clip_ids", []) + new_clip_ids)[-120:]
-        video_mp4, thumb_bg = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_velocity_30m.mp4", sess["short_hl"], 1920, 1080)
-        thumb_jpg = generate_neon_thumbnail(thumb_bg, sess["short_hl"], out_dir / "thumb.jpg", mins=30)
+        video_mp4, thumb_bg = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_velocity_single.mp4", sess["short_hl"], 1920, 1080)
+        thumb_jpg = generate_neon_thumbnail(thumb_bg, sess["short_hl"], out_dir / "thumb.jpg", mins=max(2, round(dur / 60.0)))
 
-        yt_title = f"{sess['title'][:86]} [30 Min]"
+        yt_title = f"Neon Velocity — {sess['short_hl'].title()} (Official Mainstage EDM) 🎛️🔥"
         yt_desc = (
-            f"🎛️🔥 {sess['title']}\n\n"
-            f"30 minutes of high-energy Mainstage EDM, Festival Progressive House & Future Rave mastered at -14 LUFS — Tomorrowland & DJ Tiësto mainstage energy.\n\n"
-            f"⏱️ SET CHAPTERS:\n"
-            f"00:00 I. Mainstage Intro & Laser Build-Up\n"
-            f"06:00 II. Festival Anthem Drop\n"
-            f"12:00 III. Peak Hour Future Rave\n"
-            f"18:00 IV. Euphoric Stadium Climax\n"
-            f"24:00 V. Closing Fireworks Finale\n\n"
-            f"🔥 Subscribe to @NeonVelocityFM for weekly 1080p Mainstage EDM & Festival Sets.\n\n"
+            f"🎛️🔥 {sess['title']} — Official Mainstage EDM Single by Neon Velocity.\n\n"
+            f"100% original Tomorrowland / Big Room / Future Rave festival anthem mastered at -14 LUFS.\n\n"
+            f"🔥 Subscribe to @NeonVelocityFM for original EDM Singles & Live Festival DJ Sets.\n\n"
             f"#EDM #Tomorrowland #MainstageEDM #FestivalMusic #FutureRave #NeonVelocity{ai_ht}"
         )
-        tags = ["edm", "tomorrowland", "mainstage edm", "festival music", "dj tiesto style", "future rave", "big room house", "progressive house", "party mix", "gym edm", "neon velocity"]
+        tags = ["edm", "tomorrowland", "mainstage edm", "festival music", "dj tiesto style", "future rave", "big room house", "progressive house", "party music", "gym edm", "neon velocity"]
         yt_url = _upload_to_youtube(video_mp4, yt_title, yt_desc, tags, thumb_jpg, privacy=args.privacy, is_short=False) if args.upload_youtube else ""
         if args.upload_youtube and TOKEN_FILE.is_file() and not yt_url:
-            raise RuntimeError("Failed uploading 30-min Mainstage EDM Set.")
+            raise RuntimeError("Failed uploading Mainstage EDM Single.")
         _notify_telegram(yt_title, yt_url, "long", dur / 60.0)
         _cache_track_audio_cloud(slug, audio_m4a)
         if yt_url:
@@ -325,25 +324,48 @@ def main() -> None:
         try:
             from music_release_packager import publish_music_release_pack
             publish_music_release_pack(
-                root_dir=ROOT,
-                source_media=audio_m4a,
-                title=sess["title"],
-                artist="Neon Velocity",
-                genre="Electronic",
-                secondary_genre="EDM / Progressive House",
-                language="English",
-                instrumental=False,
-                bpm=bpm,
-                musical_key=str(sess.get("key", "Fm")),
+                root_dir=ROOT, source_media=audio_m4a, title=sess["title"], artist="Neon Velocity",
+                genre="Electronic", secondary_genre="EDM / Progressive House", language="English",
+                instrumental=False, bpm=bpm, musical_key=str(sess.get("key", "Fm")),
                 cover_source=thumb_jpg if thumb_jpg.is_file() else None,
-                fallback_logo=ROOT / "assets" / "neon_cover.jpg",
-                github_repo="HeatoX/neon-velocity-auto",
-                max_duration_sec=200,
+                fallback_logo=ROOT / "assets" / "neon_cover.jpg", github_repo="HeatoX/neon-velocity-auto", max_duration_sec=200,
             )
         except Exception as _me:
             logger.warning("Music pack skipped: %s", _me)
         if sess["title"] not in state.setdefault("used_titles", []):
             state["used_titles"].append(sess["title"])
+        state["last_long_type"] = "single"
+    elif mode == "djset":
+        # Pick 4 distinct tracks for a REAL mixed Tomorrowland DJ Set (0% loop!)
+        others = [s for s in NEON_SESSIONS if s["title"] != sess["title"]]
+        random.shuffle(others)
+        set_tracks = [sess] + others[:3]
+        audio_m4a, dur, chapters = produce_neon_dj_set_master(out_dir / "neon_djset.m4a", set_tracks, seed)
+        clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=10, exclude_ids=state.get("used_clip_ids", [])[-100:])
+        state["used_clip_ids"] = (state.get("used_clip_ids", []) + new_clip_ids)[-120:]
+        mins_lbl = max(8, round(dur / 60.0))
+        video_mp4, thumb_bg = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_velocity_djset.mp4", f"{sess['short_hl']} SET", 1920, 1080)
+        thumb_jpg = generate_neon_thumbnail(thumb_bg, f"{sess['short_hl']} DJ SET", out_dir / "thumb.jpg", mins=mins_lbl)
+
+        chap_lines = "\n".join(f"{int(st // 60):02d}:{int(st % 60):02d} — {tname}" for tname, st in chapters)
+        yt_title = f"{sess['short_hl'].title()} — Tomorrowland Mainstage EDM DJ Mix [{mins_lbl} Min] 🎛️🔥"
+        yt_desc = (
+            f"🎛️🔥 {sess['title']} — Continuous Mainstage EDM Festival DJ Set ({len(chapters)} original tracks mixed live, 0% loops).\n\n"
+            f"⏱️ TRACKLIST:\n{chap_lines}\n\n"
+            f"🔥 Subscribe to @NeonVelocityFM for original EDM Singles & Festival DJ Sets.\n\n"
+            f"#EDM #Tomorrowland #DJMix #MainstageEDM #FestivalSet #FutureRave #NeonVelocity{ai_ht}"
+        )
+        tags = ["edm mix", "tomorrowland", "dj set", "mainstage edm", "festival mix", "dj tiesto style", "future rave", "gym edm mix", "party mix", "neon velocity"]
+        yt_url = _upload_to_youtube(video_mp4, yt_title, yt_desc, tags, thumb_jpg, privacy=args.privacy, is_short=False) if args.upload_youtube else ""
+        if args.upload_youtube and TOKEN_FILE.is_file() and not yt_url:
+            raise RuntimeError("Failed uploading Mainstage DJ Set.")
+        _notify_telegram(yt_title, yt_url, "long", dur / 60.0)
+        _cache_track_audio_cloud(slug, audio_m4a)
+        if yt_url:
+            state.setdefault("published_song_urls", {})[sess["title"]] = yt_url
+        if sess["title"] not in state.setdefault("used_titles", []):
+            state["used_titles"].append(sess["title"])
+        state["last_long_type"] = "djset"
     else:
         target_sec = 42
         pc = state.setdefault("promo_counts", {})

@@ -249,6 +249,115 @@ def produce_neon_audio_master(out_m4a: Path, target_sec: int, sess: Dict, seed: 
     return out_m4a, final_dur
 
 
+def produce_neon_single_master(out_m4a: Path, sess: Dict, seed: int) -> Tuple[Path, float]:
+    """Produces 1 standalone 2:30-2:55 Mainstage EDM official single (0% loop)."""
+    out_m4a.parent.mkdir(parents=True, exist_ok=True)
+    tokens = _load_hf_tokens()
+    random.shuffle(tokens)
+    style_prompt = sess.get("style") or "mainstage edm, dj tiesto tomorrowland style, 128 bpm, euphoric vocal chorus, explosive drop"
+    lyrics = sess.get("lyrics") or "[instrumental]"
+    ai_wav = out_m4a.with_suffix(".single.wav")
+
+    ok = _try_yue2_mainstage_edm(ai_wav, style_prompt, lyrics, seed, tokens)
+    if not ok:
+        ok = _try_acestep_mainstage_edm(ai_wav, style_prompt, lyrics, seed, tokens)
+    if not ok:
+        raise RuntimeError("❌ QUALITY GATE: AI music engines unavailable for Single.")
+
+    dur_raw = float(
+        subprocess.check_output(
+            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(ai_wav)],
+            timeout=20,
+        ).decode().strip() or 165.0
+    )
+    final_dur = min(175.0, max(60.0, dur_raw))
+    fade_out_st = max(5.0, final_dur - 5.0)
+    master_af = "equalizer=f=60:t=q:w=1.2:g=2.5,equalizer=f=10000:t=q:w=1.0:g=2.0,acompressor=threshold=-14dB:ratio=3:attack=5:release=60,loudnorm=I=-14:TP=-1.0:LRA=7"
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", "-i", str(ai_wav), "-t", f"{final_dur:.2f}",
+         "-af", f"afade=t=in:st=0:d=0.8,afade=t=out:st={fade_out_st:.2f}:d=5,{master_af}",
+         "-c:a", "aac", "-b:a", "256k", str(out_m4a)],
+        check=True, timeout=180,
+    )
+    ai_wav.unlink(missing_ok=True)
+    return out_m4a, final_dur
+
+
+def produce_neon_dj_set_master(out_m4a: Path, track_sessions: List[Dict], seed: int) -> Tuple[Path, float, List[Tuple[str, float]]]:
+    """Produces a REAL Tomorrowland DJ Set mixing 4 distinct original AI EDM tracks with 5s DJ acrossfades (0% loop!).
+    Returns (out_m4a, total_duration_sec, chapters[(track_title, start_sec)])."""
+    out_m4a.parent.mkdir(parents=True, exist_ok=True)
+    tokens = _load_hf_tokens()
+    random.shuffle(tokens)
+    master_af = "equalizer=f=60:t=q:w=1.2:g=2.5,equalizer=f=10000:t=q:w=1.0:g=2.0,acompressor=threshold=-14dB:ratio=3:attack=5:release=60,loudnorm=I=-14:TP=-1.0:LRA=7"
+
+    track_wavs: List[Path] = []
+    track_durs: List[float] = []
+    track_names: List[str] = []
+
+    for idx, sess in enumerate(track_sessions):
+        t_wav = out_m4a.parent / f"_djtrack_{idx:02d}.wav"
+        t_trim = out_m4a.parent / f"_djtrack_{idx:02d}_trim.wav"
+        # Rotate token slice per track so every track gets fresh ZeroGPU quota
+        rot_tokens = tokens[idx * 4:] + tokens[:idx * 4]
+        style_prompt = sess.get("style") or "mainstage edm, dj tiesto tomorrowland style, 128 bpm, euphoric vocal, festival drop"
+        lyrics = sess.get("lyrics") or "[instrumental]"
+        ok = _try_yue2_mainstage_edm(t_wav, style_prompt, lyrics, seed + idx * 137, rot_tokens)
+        if not ok:
+            ok = _try_acestep_mainstage_edm(t_wav, style_prompt, lyrics, seed + idx * 137, rot_tokens)
+        if not ok:
+            logger.warning("⚠️ Track %d/%d skipped (AI unavailable).", idx + 1, len(track_sessions))
+            continue
+        dur_raw = float(
+            subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(t_wav)],
+                timeout=20,
+            ).decode().strip() or 150.0
+        )
+        use_dur = min(168.0, max(60.0, dur_raw))
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(t_wav), "-t", f"{use_dur:.2f}",
+             "-ar", "44100", "-ac", "2", "-c:a", "pcm_s16le", str(t_trim)],
+            check=True, timeout=120,
+        )
+        t_wav.unlink(missing_ok=True)
+        track_wavs.append(t_trim)
+        track_durs.append(use_dur)
+        track_names.append(sess.get("short_hl", sess.get("title", f"Track {idx+1}")).title())
+
+    if len(track_wavs) < 2:
+        raise RuntimeError("❌ QUALITY GATE: Need at least 2 original tracks for a real DJ Set.")
+
+    cf = 5.0  # Smooth 5-second DJ crossfade between tracks
+    chapters: List[Tuple[str, float]] = []
+    cur_t = 0.0
+    for i, (tname, tdur) in enumerate(zip(track_names, track_durs)):
+        chapters.append((tname, cur_t))
+        cur_t += tdur - (cf if i < len(track_durs) - 1 else 0.0)
+    total_dur = cur_t
+
+    inputs: List[str] = []
+    for tw in track_wavs:
+        inputs += ["-i", str(tw)]
+    fc_parts: List[str] = []
+    prev = "[0:a]"
+    for i in range(1, len(track_wavs)):
+        out_lbl = f"[m{i}]" if i < len(track_wavs) - 1 else "[mix]"
+        fc_parts.append(f"{prev}[{i}:a]acrossfade=d={cf:.1f}:c1=tri:c2=tri{out_lbl}")
+        prev = out_lbl
+    fade_out_st = max(5.0, total_dur - 5.0)
+    fc_parts.append(f"[mix]afade=t=in:st=0:d=1.0,afade=t=out:st={fade_out_st:.2f}:d=5,{master_af}[final]")
+
+    subprocess.run(
+        ["ffmpeg", "-y", "-loglevel", "error", *inputs, "-filter_complex", ";".join(fc_parts),
+         "-map", "[final]", "-c:a", "aac", "-b:a", "256k", str(out_m4a)],
+        check=True, timeout=300,
+    )
+    for tw in track_wavs:
+        tw.unlink(missing_ok=True)
+    return out_m4a, total_dur, chapters
+
+
 def fetch_cyberpunk_cinema_clips(queries: List[str], out_dir: Path, width: int, height: int, count: int = 8, exclude_ids: Optional[List[int]] = None) -> Tuple[List[Path], List[int]]:
     """Downloads curated 1080p Pexels HD Tomorrowland / EDM Festival / DJ / Laser Show clips.
     Avoids repeating recently used Pexels clip IDs so daily Promo Shorts always have fresh video footage."""
