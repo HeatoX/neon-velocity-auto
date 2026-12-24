@@ -1,0 +1,7 @@
+output/
+__pycache__/
+*.pyc
+brain/youtube_token.json
+brain/hf_tokens.json
+brain/client_secrets*.json
+.env

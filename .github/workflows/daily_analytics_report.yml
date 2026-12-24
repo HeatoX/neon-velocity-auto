@@ -1,0 +1,45 @@
+name: Neon Velocity — Super Analista IA Diario
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Python dependencies
+        run: pip install -q requests google-api-python-client google-auth-oauthlib
+
+      - name: Decode YouTube OAuth token
+        env:
+          YOUTUBE_TOKEN_B64: ${{ secrets.YOUTUBE_TOKEN_B64 }}
+        run: |
+          mkdir -p brain
+          if [ -n "$YOUTUBE_TOKEN_B64" ]; then
+            echo "$YOUTUBE_TOKEN_B64" | base64 -d > brain/youtube_token.json
+          fi
+
+      - name: Run Daily Super Growth Analyst
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python super_growth_analyst.py
+
+      - name: Save growth_brain.json
+        run: |
+          git config user.name "neon-velocity-bot"
+          git config user.email "bot@neon-velocity.auto"
+          git add brain/growth_brain.json || true
+          git diff --staged --quiet || (git commit -m "chore: update Neon Velocity growth_brain" && git pull --rebase --autostash origin main && git push)
