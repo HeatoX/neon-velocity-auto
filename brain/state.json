@@ -2,7 +2,21 @@
   "used_titles": [
     "Ghost in the Grid — Darkwave & Analog Synth",
     "Aftershock — Tiësto & Future Rave Festival Drop",
-    "Electric Horizon — Tomorrowland Mainstage EDM Anthem"
+    "Electric Horizon — Tomorrowland Mainstage EDM Anthem",
+    "No Sleep Tonight — Festival Dance & Bass House Anthem"
   ],
-  "total_published": 3
+  "total_published": 4,
+  "used_clip_ids": [
+    2361938,
+    14670415,
+    13037976,
+    9003382,
+    7270087,
+    4043971,
+    29373995,
+    39587973
+  ],
+  "published_song_urls": {
+    "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY"
+  }
 }
