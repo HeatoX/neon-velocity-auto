@@ -376,7 +376,7 @@ def main() -> None:
             dur = _extract_best_drop_segment(cached_wav, audio_m4a, target_sec, is_short=True, variant_idx=variant_idx)
             cached_wav.unlink(missing_ok=True)
         else:
-            audio_m4a, dur = produce_neon_audio_master(audio_m4a, target_sec, sess, seed, is_short=True)
+            raise RuntimeError(f"❌ ANTI-RHYTHM-CHANGE LOCK: Short for '{sess['title']}' has no cached master audio in neon-songs-audio.")
 
         clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips_s", 1080, 1920, count=7, exclude_ids=state.get("used_clip_ids", [])[-100:])
         state["used_clip_ids"] = (state.get("used_clip_ids", []) + new_clip_ids)[-120:]
