@@ -296,7 +296,8 @@ def main() -> None:
     if mode == "long":
         target_sec = 30 * 60  # 30-min Mainstage EDM / Tomorrowland Festival Set
         audio_m4a, dur = produce_neon_audio_master(out_dir / "neon_master.m4a", target_sec, sess, seed, is_short=False)
-        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=8)
+        clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=8, exclude_ids=state.get("used_clip_ids", [])[-100:])
+        state["used_clip_ids"] = (state.get("used_clip_ids", []) + new_clip_ids)[-120:]
         video_mp4, thumb_bg = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_velocity_30m.mp4", sess["short_hl"], 1920, 1080)
         thumb_jpg = generate_neon_thumbnail(thumb_bg, sess["short_hl"], out_dir / "thumb.jpg", mins=30)
 
@@ -345,15 +346,18 @@ def main() -> None:
             state["used_titles"].append(sess["title"])
     else:
         target_sec = 42
+        pc = state.setdefault("promo_counts", {})
+        variant_idx = int(pc.get(sess["title"], 0))
         cached_wav = out_dir / "cached_track.wav"
         audio_m4a = out_dir / "short_master.m4a"
         if _restore_cached_track_audio(slug, cached_wav):
-            dur = _extract_best_drop_segment(cached_wav, audio_m4a, target_sec, is_short=True)
+            dur = _extract_best_drop_segment(cached_wav, audio_m4a, target_sec, is_short=True, variant_idx=variant_idx)
             cached_wav.unlink(missing_ok=True)
         else:
             audio_m4a, dur = produce_neon_audio_master(audio_m4a, target_sec, sess, seed, is_short=True)
 
-        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips_s", 1080, 1920, count=7)
+        clips, new_clip_ids = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips_s", 1080, 1920, count=7, exclude_ids=state.get("used_clip_ids", [])[-100:])
+        state["used_clip_ids"] = (state.get("used_clip_ids", []) + new_clip_ids)[-120:]
         video_mp4, _ = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_short.mp4", sess["short_hl"], 1080, 1920)
 
         full_url = (state.get("published_song_urls") or {}).get(sess["title"], "")

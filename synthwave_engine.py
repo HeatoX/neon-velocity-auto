@@ -25,7 +25,7 @@ import subprocess
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import requests
 from PIL import Image, ImageDraw, ImageEnhance, ImageFont
@@ -160,8 +160,8 @@ def _try_acestep_mainstage_edm(out_wav: Path, style_prompt: str, lyrics: str, se
     return False
 
 
-def _extract_best_drop_segment(src_wav: Path, out_m4a: Path, target_sec: int, is_short: bool) -> float:
-    """For Shorts: jumps straight into the explosive build-up + drop (~28% into the track).
+def _extract_best_drop_segment(src_wav: Path, out_m4a: Path, target_sec: int, is_short: bool, variant_idx: int = 0) -> float:
+    """For Shorts: jumps straight into a distinct drop/build-up moment per variant (0=Drop 1, 1=Climax, 2=Build-Up).
     For Long mixes: seamless 3s acrossfade looping + -14 LUFS festival mastering."""
     dur_raw = float(
         subprocess.check_output(
@@ -174,8 +174,10 @@ def _extract_best_drop_segment(src_wav: Path, out_m4a: Path, target_sec: int, is
     master_af = "equalizer=f=60:t=q:w=1.2:g=2.5,equalizer=f=10000:t=q:w=1.0:g=2.0,acompressor=threshold=-14dB:ratio=3:attack=5:release=60,loudnorm=I=-14:TP=-1.0:LRA=7"
 
     if is_short:
-        # Start near the build-up / drop so the Short hooks viewers in the first 2 seconds!
-        start_s = min(max(0.0, dur_raw * 0.28), max(0.0, dur_raw - target_sec - 2.0))
+        # Rotate distinct energetic moments across daily promo Shorts of the same track
+        ratios = (0.28, 0.52, 0.14, 0.65, 0.38)
+        ratio = ratios[variant_idx % len(ratios)]
+        start_s = min(max(0.0, dur_raw * ratio), max(0.0, dur_raw - target_sec - 2.0))
         actual_sec = min(float(target_sec), max(15.0, dur_raw - start_s))
         fade_out_st = max(2.0, actual_sec - 2.5)
         subprocess.run(
@@ -247,33 +249,47 @@ def produce_neon_audio_master(out_m4a: Path, target_sec: int, sess: Dict, seed: 
     return out_m4a, final_dur
 
 
-def fetch_cyberpunk_cinema_clips(queries: List[str], out_dir: Path, width: int, height: int, count: int = 8) -> List[Path]:
-    """Downloads curated 1080p Pexels HD Tomorrowland / EDM Festival / DJ / Laser Show clips."""
+def fetch_cyberpunk_cinema_clips(queries: List[str], out_dir: Path, width: int, height: int, count: int = 8, exclude_ids: Optional[List[int]] = None) -> Tuple[List[Path], List[int]]:
+    """Downloads curated 1080p Pexels HD Tomorrowland / EDM Festival / DJ / Laser Show clips.
+    Avoids repeating recently used Pexels clip IDs so daily Promo Shorts always have fresh video footage."""
     out_dir.mkdir(parents=True, exist_ok=True)
     api_key = os.getenv("PEXELS_API_KEY", "").strip()
     orient = "portrait" if height > width else "landscape"
     clips: List[Path] = []
-    seen_ids = set()
+    used_now: List[int] = []
+    seen_ids = set(int(x) for x in (exclude_ids or []))
 
     if api_key:
         headers = {"Authorization": api_key}
-        all_q = list(queries) + [
+        extra_pool = [
             "music festival stage lasers",
             "dj concert club lights",
             "concert crowd fireworks night",
             "nightclub rave laser lights",
             "electronic music concert stage",
+            "dj mixer neon lights party",
+            "festival crowd hands air night",
+            "stage spotlights smoke concert",
+            "edm rave dancing strobe lights",
+            "concert fireworks crowd night",
         ]
+        all_q = list(queries) + extra_pool
+        random.shuffle(all_q)
         for q in all_q:
             if len(clips) >= count:
                 break
             try:
-                r = requests.get("https://api.pexels.com/videos/search", headers=headers, params={"query": q, "orientation": orient, "per_page": 10}, timeout=20)
+                pg = random.randint(1, 4)
+                r = requests.get("https://api.pexels.com/videos/search", headers=headers, params={"query": q, "orientation": orient, "per_page": 15, "page": pg}, timeout=20)
+                if r.status_code != 200 or not r.json().get("videos"):
+                    r = requests.get("https://api.pexels.com/videos/search", headers=headers, params={"query": q, "orientation": orient, "per_page": 15, "page": 1}, timeout=20)
                 if r.status_code != 200:
                     continue
-                for v in r.json().get("videos", []):
-                    vid = v.get("id")
-                    if vid in seen_ids or len(clips) >= count:
+                vids = list(r.json().get("videos", []))
+                random.shuffle(vids)
+                for v in vids:
+                    vid = int(v.get("id") or 0)
+                    if not vid or vid in seen_ids or len(clips) >= count:
                         continue
                     vfiles = sorted(v.get("video_files", []), key=lambda x: abs((x.get("width") or 0) - width))
                     chosen = next((vf for vf in vfiles if vf.get("link") and (vf.get("width") or 0) >= 720), None)
@@ -284,13 +300,15 @@ def fetch_cyberpunk_cinema_clips(queries: List[str], out_dir: Path, width: int, 
                     if vr.status_code == 200 and len(vr.content) > 250_000:
                         dst.write_bytes(vr.content)
                         seen_ids.add(vid)
+                        used_now.append(vid)
                         clips.append(dst)
-                        logger.info("🎬 Downloaded 1080p Festival clip: %s (%.1f MB)", dst.name, len(vr.content) / (1024 * 1024))
+                        logger.info("🎬 Downloaded fresh 1080p Festival clip: %s (%.1f MB)", dst.name, len(vr.content) / (1024 * 1024))
+                        break  # 1 clip per query for maximum visual variety!
             except Exception as exc:
                 logger.warning("Pexels query '%s' error: %s", q, exc)
     if not clips:
         raise RuntimeError("No Pexels HD festival clips downloaded for Neon Velocity.")
-    return clips
+    return clips, used_now
 
 
 def render_neon_cinema_video(clips: List[Path], audio_m4a: Path, duration_sec: float, out_mp4: Path, hud_title: str, width: int, height: int) -> Tuple[Path, Path]:
