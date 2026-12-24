@@ -157,29 +157,29 @@ def main() -> None:
             pass
 
     if args.mode == "long":
-        target_sec = 30 * 60  # 30-min Night Drive / Gaming / Gym Mix
-        audio_m4a, dur = produce_neon_audio_master(out_dir / "neon_master.m4a", target_sec, bpm, sess["vibe"], seed)
-        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=6)
+        target_sec = 30 * 60  # 30-min Mainstage EDM / Tomorrowland Festival Set
+        audio_m4a, dur = produce_neon_audio_master(out_dir / "neon_master.m4a", target_sec, sess, seed, is_short=False)
+        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips", 1920, 1080, count=8)
         video_mp4, thumb_bg = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_velocity_30m.mp4", sess["short_hl"], 1920, 1080)
         thumb_jpg = generate_neon_thumbnail(thumb_bg, sess["short_hl"], out_dir / "thumb.jpg", mins=30)
 
         yt_title = f"{sess['title'][:86]} [30 Min]"
         yt_desc = (
-            f"🏎️⚡ {sess['title']}\n\n"
-            f"30 minutes of original dark synthwave, cyberpunk bass, and night-drive outrun mastered at -14 LUFS for late-night driving, gaming, coding, and gym focus.\n\n"
-            f"⏱️ CHAPTERS:\n"
-            f"00:00 I. Ignition & Neon Rain\n"
-            f"06:00 II. Midnight Highway Pulse\n"
-            f"12:00 III. Overdrive Grid\n"
-            f"18:00 IV. Chrome Horizon\n"
-            f"24:00 V. Afterhours Cool-Down\n\n"
-            f"🔥 Subscribe to @NeonVelocityFM for weekly 1080p Synthwave & Phonk Night Drive sessions.\n\n"
-            f"#Synthwave #CyberpunkMusic #NightDrive #Phonk #GamingMusic #NeonVelocity{ai_ht}"
+            f"🎛️🔥 {sess['title']}\n\n"
+            f"30 minutes of high-energy Mainstage EDM, Festival Progressive House & Future Rave mastered at -14 LUFS — Tomorrowland & DJ Tiësto mainstage energy.\n\n"
+            f"⏱️ SET CHAPTERS:\n"
+            f"00:00 I. Mainstage Intro & Laser Build-Up\n"
+            f"06:00 II. Festival Anthem Drop\n"
+            f"12:00 III. Peak Hour Future Rave\n"
+            f"18:00 IV. Euphoric Stadium Climax\n"
+            f"24:00 V. Closing Fireworks Finale\n\n"
+            f"🔥 Subscribe to @NeonVelocityFM for weekly 1080p Mainstage EDM & Festival Sets.\n\n"
+            f"#EDM #Tomorrowland #MainstageEDM #FestivalMusic #FutureRave #NeonVelocity{ai_ht}"
         )
-        tags = ["synthwave", "cyberpunk music", "night drive music", "dark synthwave", "phonk", "gaming music", "gym phonk", "outrun", "retrowave", "neon velocity", "car music"]
+        tags = ["edm", "tomorrowland", "mainstage edm", "festival music", "dj tiesto style", "future rave", "big room house", "progressive house", "party mix", "gym edm", "neon velocity"]
         yt_url = _upload_to_youtube(video_mp4, yt_title, yt_desc, tags, thumb_jpg, privacy=args.privacy) if args.upload_youtube else ""
         if args.upload_youtube and TOKEN_FILE.is_file() and not yt_url:
-            raise RuntimeError("Failed uploading 30-min Synthwave Mix.")
+            raise RuntimeError("Failed uploading 30-min Mainstage EDM Set.")
         _notify_telegram(yt_title, yt_url, "long", dur / 60.0)
         try:
             from music_release_packager import publish_music_release_pack
@@ -189,31 +189,31 @@ def main() -> None:
                 title=sess["title"],
                 artist="Neon Velocity",
                 genre="Electronic",
-                secondary_genre="Synthwave / Phonk",
-                language="Instrumental",
-                instrumental=True,
+                secondary_genre="EDM / Progressive House",
+                language="English",
+                instrumental=False,
                 bpm=bpm,
                 musical_key=str(sess.get("key", "Fm")),
                 cover_source=thumb_jpg if thumb_jpg.is_file() else None,
                 fallback_logo=ROOT / "assets" / "neon_cover.jpg",
                 github_repo="HeatoX/neon-velocity-auto",
-                max_duration_sec=200,  # 3:20 Spotify/TikTok single
+                max_duration_sec=200,
             )
         except Exception as _me:
             logger.warning("Music pack skipped: %s", _me)
     else:
-        target_sec = 48
-        audio_m4a, dur = produce_neon_audio_master(out_dir / "short_master.m4a", target_sec, bpm, sess["vibe"], seed)
-        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips_s", 1080, 1920, count=4)
+        target_sec = 42
+        audio_m4a, dur = produce_neon_audio_master(out_dir / "short_master.m4a", target_sec, sess, seed, is_short=True)
+        clips = fetch_cyberpunk_cinema_clips(sess["queries"], out_dir / "clips_s", 1080, 1920, count=7)
         video_mp4, _ = render_neon_cinema_video(clips, audio_m4a, dur, out_dir / "neon_short.mp4", sess["short_hl"], 1080, 1920)
 
-        yt_title = f"{sess['short_hl'].title()} — Cyberpunk Night Drive 🏎️⚡ #Synthwave #Shorts"
+        yt_title = f"{sess['short_hl'].title()} — Mainstage EDM Drop 🎛️🔥 #EDM #Tomorrowland #Shorts"
         yt_desc = (
-            f"🏎️⚡ Late-night neon energy: {sess['short_hl'].title()}.\n"
-            f"🎧 Full 30-minute Night Drive & Gaming mixes on @NeonVelocityFM.\n\n"
-            f"#Synthwave #Cyberpunk #Phonk #NightDrive #NeonVelocity #Shorts{ai_ht}"
+            f"🎛️🔥 Festival Mainstage Drop: {sess['short_hl'].title()}.\n"
+            f"🎧 Full 30-minute Mainstage EDM & Future Rave sets on @NeonVelocityFM.\n\n"
+            f"#EDM #Tomorrowland #Mainstage #FestivalDrop #FutureRave #NeonVelocity #Shorts{ai_ht}"
         )
-        tags = ["synthwave", "cyberpunk", "phonk", "night drive", "car edits", "neon velocity", "shorts"]
+        tags = ["edm", "tomorrowland", "mainstage edm", "festival drop", "dj tiesto vibe", "future rave", "neon velocity", "shorts"]
         yt_url = _upload_to_youtube(video_mp4, yt_title, yt_desc, tags, None, privacy=args.privacy) if args.upload_youtube else ""
         if args.upload_youtube and TOKEN_FILE.is_file() and not yt_url:
             raise RuntimeError("Failed uploading Cyberpunk Short.")
