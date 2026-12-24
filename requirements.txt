@@ -1,6 +1,7 @@
 requests
 Pillow
 numpy
+scipy
 gradio-client
 huggingface-hub
 google-api-python-client
