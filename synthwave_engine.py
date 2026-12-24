@@ -390,14 +390,40 @@ def render_neon_cinema_video(clips: List[Path], audio_m4a: Path, duration_sec: f
         f"[0:v][1:v]overlay=0:0:eof_action=repeat[vhud];"
         f"[vhud][sw]overlay={wave_x}:{wave_y}:eof_action=pass,format=yuv420p[vfinal]"
     )
-    subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(reel_mp4),
-         "-i", str(hud_png), "-i", str(audio_m4a),
-         "-filter_complex", fc_final,
-         "-map", "[vfinal]", "-map", "2:a", "-t", f"{duration_sec:.2f}",
-         "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "copy", "-movflags", "+faststart", str(out_mp4)],
-        check=True, timeout=600,
-    )
+    if duration_sec <= 240.0:
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(reel_mp4),
+             "-i", str(hud_png), "-i", str(audio_m4a),
+             "-filter_complex", fc_final,
+             "-map", "[vfinal]", "-map", "2:a", "-t", f"{duration_sec:.2f}",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "19", "-c:a", "copy", "-movflags", "+faststart", str(out_mp4)],
+            check=True, timeout=600,
+        )
+    else:
+        # Fast 10x architecture for 30-min sets: render 1 full visual cycle (~60s) with HUD + live waves,
+        # then stream-copy loop video at zero CPU cost alongside the full 30-min mastered audio!
+        reel_dur = float(
+            subprocess.check_output(
+                ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", str(reel_mp4)],
+                timeout=20,
+            ).decode().strip() or 55.0
+        )
+        cycle_mp4 = out_mp4.parent / "_cycle_hud.mp4"
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-i", str(reel_mp4),
+             "-i", str(hud_png), "-i", str(audio_m4a),
+             "-filter_complex", fc_final,
+             "-map", "[vfinal]", "-t", f"{reel_dur:.2f}",
+             "-c:v", "libx264", "-preset", "superfast", "-crf", "20", "-an", str(cycle_mp4)],
+            check=True, timeout=480,
+        )
+        subprocess.run(
+            ["ffmpeg", "-y", "-loglevel", "error", "-stream_loop", "-1", "-i", str(cycle_mp4),
+             "-i", str(audio_m4a), "-map", "0:v", "-map", "1:a", "-t", f"{duration_sec:.2f}",
+             "-c:v", "copy", "-c:a", "copy", "-movflags", "+faststart", str(out_mp4)],
+            check=True, timeout=300,
+        )
+        cycle_mp4.unlink(missing_ok=True)
     return out_mp4, thumb_bg
 
 
