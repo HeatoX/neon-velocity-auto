@@ -159,6 +159,52 @@ def _restore_cached_track_audio(slug: str, out_wav: Path) -> bool:
         return False
 
 
+def _generate_infinite_edm_session_with_gemini(used_titles: List[str]) -> Optional[Dict[str, Any]]:
+    """Infinite Gemini EDM Songwriter: invents brand-new DJ Tiesto / Tomorrowland Mainstage anthems when catalog finishes."""
+    keys = [os.getenv(k, "").strip() for k in ("GEMINI_API_KEY", "GEMINI_API_KEY_1", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3")]
+    keys = [k for k in dict.fromkeys(keys) if k]
+    if not keys:
+        return None
+    avoid = used_titles[-25:]
+    prompt = (
+        f"You are a platinum Mainstage EDM songwriter for 'Neon Velocity' (style: DJ Tiesto, Martin Garrix, David Guetta, Tomorrowland Mainstage).\n"
+        f"Invent 1 brand-new original Mainstage EDM / Future Rave festival anthem NOT similar to {avoid}.\n"
+        f"Return ONLY valid JSON:\n"
+        f'{{"vibe": "mainstage_anthem", "bpm": 128, "key": "Fm", "title": "Track Name — Tomorrowland Mainstage EDM Anthem", '
+        f'"short_hl": "2-3 WORD TITLE", '
+        f'"style": "mainstage edm, festival progressive house, dj tiesto tomorrowland style, 128 bpm, euphoric vocal chorus, snare roll build up, explosive big room drop, club mastered", '
+        f'"lyrics": "[verse]\\n4 energetic lines\\n\\n[chorus]\\n4 massive anthemic lines\\n\\n[outro]\\n2 lines", '
+        f'"queries": ["music festival stage lasers crowd", "dj concert lights night", "festival fireworks crowd hands", "nightclub laser show dancing"]}}'
+    )
+    for model_id in ("gemini-flash-lite-latest", "gemini-flash-latest"):
+        for key in keys:
+            try:
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_id}:generateContent?key={key}"
+                r = requests.post(
+                    url,
+                    json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.9, "responseMimeType": "application/json"}},
+                    timeout=35,
+                )
+                if r.status_code == 200:
+                    txt = r.json()["candidates"][0]["content"]["parts"][0]["text"]
+                    txt = re.sub(r"^```(?:json)?\s*|\s*```$", "", txt.strip(), flags=re.I)
+                    data = json.loads(txt)
+                    if data.get("title") and data.get("lyrics") and data.get("style"):
+                        data.setdefault("short_hl", data["title"].split("—")[0].strip().upper()[:22])
+                        data.setdefault("bpm", 128)
+                        data.setdefault("key", "Fm")
+                        data.setdefault("queries", ["music festival stage lasers crowd", "dj concert lights night", "festival fireworks crowd hands", "nightclub laser show dancing"])
+                        logger.info("🎛️ [Gemini Infinite EDM Songwriter] Composed brand-new anthem: %s", data["title"])
+                        return data
+                else:
+                    logger.warning("Gemini EDM songwriter (%s) HTTP %s", model_id, r.status_code)
+                    if r.status_code == 404:
+                        break
+            except Exception as exc:
+                logger.warning("Gemini EDM songwriter (%s) error: %s", model_id, str(exc)[:90])
+    return None
+
+
 def _pick_session(state: Dict[str, Any], forced: str = "") -> Dict[str, Any]:
     if forced:
         for s in NEON_SESSIONS:
@@ -166,8 +212,13 @@ def _pick_session(state: Dict[str, Any], forced: str = "") -> Dict[str, Any]:
                 return s
         return {**NEON_SESSIONS[0], "title": forced, "short_hl": forced[:24]}
     used = {u.lower().strip() for u in state.get("used_titles", [])}
-    fresh = [s for s in NEON_SESSIONS if s["title"].lower().strip() not in used] or NEON_SESSIONS
-    return random.choice(fresh)
+    fresh = [s for s in NEON_SESSIONS if s["title"].lower().strip() not in used]
+    if fresh:
+        return random.choice(fresh)
+    gen = _generate_infinite_edm_session_with_gemini(list(used))
+    if gen:
+        return gen
+    return random.choice(NEON_SESSIONS)
 
 
 def _pick_published_session_for_promo(state: Dict[str, Any], forced: str = "") -> Optional[Dict[str, Any]]:

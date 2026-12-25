@@ -450,11 +450,11 @@ def render_neon_cinema_video(clips: List[Path], audio_m4a: Path, duration_sec: f
     seg_dur = 4.2 if is_short else max(6.0, min(9.0, duration_sec / max(1, len(clips))))
     norm_clips: List[Path] = []
 
-    # High-impact festival laser color grade: punchy contrast, vibrant cyan/magenta/gold lights
+    # High-impact festival laser color grade + subtle 128-BPM rhythmic strobe pulse on beat peaks
     grade = (
         f"scale={width}:{height}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},setsar=1,fps=30,"
-        f"eq=contrast=1.18:saturation=1.42:brightness=-0.02,"
+        f"eq=contrast=1.18:saturation=1.42:brightness='0.045*max(0,sin(2*PI*t*2.133)-0.82)-0.02':eval=frame,"
         f"vignette=PI/6,format=yuv420p"
     )
     for i, c in enumerate(clips):
