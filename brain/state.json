@@ -6,7 +6,7 @@
     "No Sleep Tonight — Festival Dance & Bass House Anthem",
     "Titanium Rush — Mainstage Electro & Festival Bass"
   ],
-  "total_published": 5,
+  "total_published": 6,
   "used_clip_ids": [
     2361938,
     14670415,
@@ -25,11 +25,21 @@
     12893475,
     20612350,
     12985781,
-    5562317
+    5562317,
+    7722361,
+    6973254,
+    6835380,
+    12117824,
+    27757818,
+    35315366,
+    6273979
   ],
   "published_song_urls": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY",
     "Titanium Rush — Mainstage Electro & Festival Bass": "https://youtu.be/iiD5OhzlTkQ"
   },
-  "last_long_type": "single"
+  "last_long_type": "single",
+  "promo_counts": {
+    "No Sleep Tonight — Festival Dance & Bass House Anthem": 1
+  }
 }
