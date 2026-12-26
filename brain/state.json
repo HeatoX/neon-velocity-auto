@@ -4,9 +4,10 @@
     "Aftershock — Tiësto & Future Rave Festival Drop",
     "Electric Horizon — Tomorrowland Mainstage EDM Anthem",
     "No Sleep Tonight — Festival Dance & Bass House Anthem",
-    "Titanium Rush — Mainstage Electro & Festival Bass"
+    "Titanium Rush — Mainstage Electro & Festival Bass",
+    "Skyline Euphoria — Mainstage Trance & Big Room Mix"
   ],
-  "total_published": 7,
+  "total_published": 8,
   "used_clip_ids": [
     2361938,
     14670415,
@@ -39,13 +40,24 @@
     35323941,
     27844212,
     37937438,
-    36216099
+    36216099,
+    8513518,
+    13594691,
+    33512843,
+    9481006,
+    13306927,
+    15401764,
+    8319369,
+    27571839,
+    4044014,
+    39507545
   ],
   "published_song_urls": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY",
-    "Titanium Rush — Mainstage Electro & Festival Bass": "https://youtu.be/iiD5OhzlTkQ"
+    "Titanium Rush — Mainstage Electro & Festival Bass": "https://youtu.be/iiD5OhzlTkQ",
+    "Skyline Euphoria — Mainstage Trance & Big Room Mix": "https://youtu.be/_BB2HHdn2UY"
   },
-  "last_long_type": "single",
+  "last_long_type": "djset",
   "promo_counts": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": 2
   }
