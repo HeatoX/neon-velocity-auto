@@ -99,7 +99,26 @@ def main() -> None:
             f"📅 Meta monetización (1k subs): {fc['eta_monetization']}\n"
             f"💰 Proyección mensual al monetizar: {fc['est_monthly_usd']}"
         )
-        requests.post(f"https://api.telegram.org/bot{tok}/sendMessage", json={"chat_id": cid, "text": msg}, timeout=25)
+        _safe_tg_send(tok, cid, msg, markdown=False)
+
+
+def _safe_tg_send(tok: str, cid: str, msg: str, markdown: bool = True) -> None:
+    import time as _t
+    url = f"https://api.telegram.org/bot{tok}/sendMessage"
+    for att in range(1, 3):
+        try:
+            payload = {"chat_id": cid, "text": msg[:3900]}
+            if markdown:
+                payload["parse_mode"] = "Markdown"
+            r = requests.post(url, json=payload, timeout=25)
+            if markdown and r.status_code != 200:
+                requests.post(url, json={"chat_id": cid, "text": msg[:3900].replace("*", "").replace("_", "")}, timeout=25)
+            return
+        except Exception as _exc:
+            if att < 2:
+                _t.sleep(3)
+            else:
+                logger.warning("Telegram aviso (no fatal): %s", str(_exc)[:100])
 
 
 if __name__ == "__main__":
