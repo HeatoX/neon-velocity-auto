@@ -7,7 +7,7 @@
     "Titanium Rush — Mainstage Electro & Festival Bass",
     "Skyline Euphoria — Mainstage Trance & Big Room Mix"
   ],
-  "total_published": 8,
+  "total_published": 9,
   "used_clip_ids": [
     2361938,
     14670415,
@@ -50,7 +50,14 @@
     8319369,
     27571839,
     4044014,
-    39507545
+    39507545,
+    27322990,
+    32798104,
+    4669696,
+    8041944,
+    38859737,
+    7271824,
+    18786266
   ],
   "published_song_urls": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY",
@@ -59,6 +66,7 @@
   },
   "last_long_type": "djset",
   "promo_counts": {
-    "No Sleep Tonight — Festival Dance & Bass House Anthem": 2
+    "No Sleep Tonight — Festival Dance & Bass House Anthem": 2,
+    "Skyline Euphoria — Mainstage Trance & Big Room Mix": 1
   }
 }
