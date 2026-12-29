@@ -5,9 +5,10 @@
     "Electric Horizon — Tomorrowland Mainstage EDM Anthem",
     "No Sleep Tonight — Festival Dance & Bass House Anthem",
     "Titanium Rush — Mainstage Electro & Festival Bass",
-    "Skyline Euphoria — Mainstage Trance & Big Room Mix"
+    "Skyline Euphoria — Mainstage Trance & Big Room Mix",
+    "Pulse of the Night — Big Room & Electro House Drop"
   ],
-  "total_published": 11,
+  "total_published": 12,
   "used_clip_ids": [
     2361938,
     14670415,
@@ -71,14 +72,25 @@
     7571615,
     7722385,
     33540449,
-    35323943
+    35323943,
+    4043984,
+    33512876,
+    6492174,
+    11336798,
+    38892283,
+    13077635,
+    26744501,
+    29374040,
+    40885518,
+    3403450
   ],
   "published_song_urls": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY",
     "Titanium Rush — Mainstage Electro & Festival Bass": "https://youtu.be/iiD5OhzlTkQ",
-    "Skyline Euphoria — Mainstage Trance & Big Room Mix": "https://youtu.be/_BB2HHdn2UY"
+    "Skyline Euphoria — Mainstage Trance & Big Room Mix": "https://youtu.be/_BB2HHdn2UY",
+    "Pulse of the Night — Big Room & Electro House Drop": "https://youtu.be/GpnIMHQ3um0"
   },
-  "last_long_type": "djset",
+  "last_long_type": "single",
   "promo_counts": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": 3,
     "Skyline Euphoria — Mainstage Trance & Big Room Mix": 2
