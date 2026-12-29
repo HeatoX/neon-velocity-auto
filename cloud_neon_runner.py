@@ -361,7 +361,9 @@ def main() -> None:
         yt_desc = (
             f"🎛️🔥 {sess['title']} — Official Mainstage EDM Single by Neon Velocity.\n\n"
             f"100% original Tomorrowland / Big Room / Future Rave festival anthem mastered at -14 LUFS.\n\n"
+            f"🎧 Studio & DJ headphones for EDM bass (eBay): https://www.ebay.com/sch/i.html?_nkw=dj+studio+headphones&mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5338932253&customid=neon-velocity&toolid=10001&mkevt=1\n\n"
             f"🔥 Subscribe to @NeonVelocityFM for original EDM Singles & Live Festival DJ Sets.\n\n"
+            f"Disclosure: When you click on links to eBay in this description and make a purchase, this channel may earn a commission through the eBay Partner Network (at no extra cost to you).\n\n"
             f"#EDM #Tomorrowland #MainstageEDM #FestivalMusic #FutureRave #NeonVelocity{ai_ht}"
         )
         tags = ["edm", "tomorrowland", "mainstage edm", "festival music", "dj tiesto style", "future rave", "big room house", "progressive house", "party music", "gym edm", "neon velocity"]
@@ -403,7 +405,9 @@ def main() -> None:
         yt_desc = (
             f"🎛️🔥 {sess['title']} — Continuous Mainstage EDM Festival DJ Set ({len(chapters)} original tracks mixed live, 0% loops).\n\n"
             f"⏱️ TRACKLIST:\n{chap_lines}\n\n"
+            f"🎧 Studio & DJ headphones for EDM bass (eBay): https://www.ebay.com/sch/i.html?_nkw=dj+studio+headphones&mkcid=1&mkrid=711-53200-19255-0&siteid=0&campid=5338932253&customid=neon-velocity&toolid=10001&mkevt=1\n\n"
             f"🔥 Subscribe to @NeonVelocityFM for original EDM Singles & Festival DJ Sets.\n\n"
+            f"Disclosure: When you click on links to eBay in this description and make a purchase, this channel may earn a commission through the eBay Partner Network (at no extra cost to you).\n\n"
             f"#EDM #Tomorrowland #DJMix #MainstageEDM #FestivalSet #FutureRave #NeonVelocity{ai_ht}"
         )
         tags = ["edm mix", "tomorrowland", "dj set", "mainstage edm", "festival mix", "dj tiesto style", "future rave", "gym edm mix", "party mix", "neon velocity"]
