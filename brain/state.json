@@ -8,7 +8,7 @@
     "Skyline Euphoria — Mainstage Trance & Big Room Mix",
     "Pulse of the Night — Big Room & Electro House Drop"
   ],
-  "total_published": 13,
+  "total_published": 14,
   "used_clip_ids": [
     2361938,
     14670415,
@@ -89,7 +89,14 @@
     7722232,
     20436209,
     7424070,
-    26319673
+    26319673,
+    30628329,
+    32241388,
+    31569926,
+    40728889,
+    35830315,
+    35323939,
+    7722739
   ],
   "published_song_urls": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": "https://youtu.be/wqX-ZuiiMIY",
@@ -101,6 +108,6 @@
   "promo_counts": {
     "No Sleep Tonight — Festival Dance & Bass House Anthem": 3,
     "Skyline Euphoria — Mainstage Trance & Big Room Mix": 2,
-    "Pulse of the Night — Big Room & Electro House Drop": 1
+    "Pulse of the Night — Big Room & Electro House Drop": 2
   }
 }
