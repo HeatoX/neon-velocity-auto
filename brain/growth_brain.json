@@ -1,15 +1,15 @@
 {
-  "updated_utc": "2027-01-01T01:09:14+00:00",
+  "updated_utc": "2027-01-02T01:09:13+00:00",
   "stats": {
-    "subs": 2,
-    "views": 2886,
-    "videos": 14,
+    "subs": 3,
+    "views": 3124,
+    "videos": 15,
     "likes": 40
   },
   "forecast": {
     "eta_monetization": "Jan 2028",
-    "est_monthly_usd": "$61 – $123/mes",
-    "age_days": 8
+    "est_monthly_usd": "$59 – $118/mes",
+    "age_days": 9
   },
   "ai_recommendations": {
     "topics_to_double_down": [
